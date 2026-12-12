@@ -1,0 +1,231 @@
+/* Global Reusable 10-FPS Line Boil System (4 frames / 0.4s = 10 FPS, within 8–12 FPS)
+   - Applied across EVERY non-text surface: artwork, panels, borders, dividers, tabs,
+     buttons, inputs, chips, badges, alerts, thumbnails, progress tracks, and drawers
+   - NEVER applied to typography — all text remains razor-sharp and legible
+   - Applied via non-interactive border pseudo-elements so real DOM boxes & hit targets never shift
+   - Auto-pauses when document is hidden (`data-page-visible="false"`) for Android/CPU efficiency
+   - Strictly respects `@media (prefers-reduced-motion: no-preference)` */
+
+@keyframes raven-boil-art {
+  0% { filter: url(#raven-boil-art-1); }
+  25% { filter: url(#raven-boil-art-2); }
+  50% { filter: url(#raven-boil-art-3); }
+  75% { filter: url(#raven-boil-art-4); }
+  100% { filter: url(#raven-boil-art-1); }
+}
+
+@keyframes raven-boil-frame {
+  0% { filter: url(#raven-boil-frame-1); }
+  25% { filter: url(#raven-boil-frame-2); }
+  50% { filter: url(#raven-boil-frame-3); }
+  75% { filter: url(#raven-boil-frame-4); }
+  100% { filter: url(#raven-boil-frame-1); }
+}
+
+/* Tier 1: Illustrations, mascot, decorative ink emblems & vector icons */
+[data-boil-active="true"][data-page-visible="true"] .boil-ink {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: raven-boil-art 0.4s steps(1, end) infinite;
+  }
+}
+
+/* Tier 2: Panel borders, structural dividers, rows, thumbnail frames, tracks & drawers */
+[data-boil-active="true"][data-page-visible="true"] .ink-card::before,
+[data-boil-active="true"][data-page-visible="true"] .app-header::after,
+[data-boil-active="true"][data-page-visible="true"] .app-tabs::before,
+[data-boil-active="true"][data-page-visible="true"] .nest-section::before,
+[data-boil-active="true"][data-page-visible="true"] .engine-bar::before,
+[data-boil-active="true"][data-page-visible="true"] .progress-track::after,
+[data-boil-active="true"][data-page-visible="true"] .alert-icon::before,
+[data-boil-active="true"][data-page-visible="true"] .nest-item::before,
+[data-boil-active="true"][data-page-visible="true"] .engine-item::before,
+[data-boil-active="true"][data-page-visible="true"] .playlist-row::before,
+[data-boil-active="true"][data-page-visible="true"] .destination-row::before,
+[data-boil-active="true"][data-page-visible="true"] .destination-path::before,
+[data-boil-active="true"][data-page-visible="true"] .preview-thumb-wrap::after,
+[data-boil-active="true"][data-page-visible="true"] .settings-inner::before,
+[data-boil-active="true"][data-page-visible="true"] .settings-header::after,
+[data-boil-active="true"][data-page-visible="true"] .intro-wordmark::after,
+[data-boil-active="true"][data-page-visible="true"] .supported-row::before,
+[data-boil-active="true"][data-page-visible="true"] .supported-format-card::before,
+[data-boil-active="true"][data-page-visible="true"] .supported-divider::before {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: raven-boil-frame 0.4s steps(1, end) infinite;
+  }
+}
+
+/* Tier 2 staggered: Interactive controls, tabs, inputs, chips, badges, and alerts */
+[data-boil-active="true"][data-page-visible="true"] .btn::before,
+[data-boil-active="true"][data-page-visible="true"] .segmented-btn::before,
+[data-boil-active="true"][data-page-visible="true"] .app-tab::before,
+[data-boil-active="true"][data-page-visible="true"] .url-input-frame::before,
+[data-boil-active="true"][data-page-visible="true"] .badge::before,
+[data-boil-active="true"][data-page-visible="true"] .alert::before,
+[data-boil-active="true"][data-page-visible="true"] .supported-ext-chip::before {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: raven-boil-frame 0.4s steps(1, end) infinite;
+    animation-delay: -0.15s;
+  }
+}
+
+/* Organic idle mascot gestures */
+.raven-gesture-layer {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  transform-origin: 50% 82%;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.raven-gesture-tilt-left {
+  transform: rotate(-4.5deg) translate3d(-1px, 0, 0);
+}
+
+.raven-gesture-tilt-right {
+  transform: rotate(4deg) translate3d(1px, 0, 0);
+}
+
+.raven-gesture-peck {
+  transform: rotate(-3deg) translate3d(-2px, 5px, 0);
+}
+
+/* Eyelid blink overlay aligned on perched raven white eye */
+.raven-eyelid-blink {
+  position: absolute;
+  left: 31.4%;
+  top: 15.6%;
+  width: 6.4%;
+  height: 6.4%;
+  transform: translate(-50%, -50%) scaleY(0);
+  border-radius: 50%;
+  background: #0d0d0f;
+  pointer-events: none;
+  opacity: 0;
+  transition: transform 0.06s ease-in-out, opacity 0.04s linear;
+}
+
+.raven-eyelid-blink.is-blinking {
+  transform: translate(-50%, -50%) scaleY(1.1);
+  opacity: 1;
+}
+
+/* Exclusive Content Policy Blocked Reactions (3 distinct organic animations) */
+@keyframes raven-react-disgust {
+  0% { transform: translate3d(0, 0, 0) rotate(0deg); }
+  18% { transform: translate3d(10px, -4px, 0) rotate(7deg); }
+  36% { transform: translate3d(14px, -2px, 0) rotate(11deg); }
+  52% { transform: translate3d(8px, -3px, 0) rotate(4deg); }
+  68% { transform: translate3d(12px, -2px, 0) rotate(9deg); }
+  100% { transform: translate3d(4px, 0, 0) rotate(3deg); }
+}
+
+@keyframes raven-react-angry {
+  0% { transform: translate3d(0, 0, 0) scale(1) rotate(0deg); }
+  16% { transform: translate3d(-4px, -6px, 0) scale(1.07) rotate(-5deg); }
+  30% { transform: translate3d(-12px, 5px, 0) scale(1.1) rotate(-9deg); }
+  46% { transform: translate3d(2px, -4px, 0) scale(1.06) rotate(3deg); }
+  62% { transform: translate3d(-11px, 6px, 0) scale(1.1) rotate(-8deg); }
+  80% { transform: translate3d(-2px, -2px, 0) scale(1.04) rotate(-2deg); }
+  100% { transform: translate3d(0, 0, 0) scale(1.02) rotate(0deg); }
+}
+
+@keyframes raven-react-refuse {
+  0% { transform: translate3d(0, 0, 0) scaleX(0.92); opacity: 0.7; }
+  40% { transform: translate3d(6px, 0, 0) scaleX(1.02) rotate(2deg); opacity: 1; }
+  100% { transform: translate3d(4px, 0, 0) scaleX(1) rotate(0deg); opacity: 1; }
+}
+
+.raven-reaction-disgust {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: raven-react-disgust 1.15s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+}
+
+.raven-reaction-angry {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: raven-react-angry 1.05s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+}
+
+.raven-reaction-refuse {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: raven-react-refuse 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+}
+
+/* Joyful mascot celebration hop when a download lands in the Nest */
+@keyframes raven-celebrate-hop {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+  25% { transform: translate3d(0, -7px, 0) rotate(-6deg); }
+  55% { transform: translate3d(0, 0, 0) rotate(4deg); }
+  75% { transform: translate3d(0, -4px, 0) rotate(-2deg); }
+}
+
+.raven-celebrate {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: raven-celebrate-hop 0.75s cubic-bezier(0.22, 1, 0.36, 1) 1;
+  }
+}
+
+/* Opening swoop -> land -> peck animation */
+@keyframes raven-swoop-in {
+  0% { transform: translate3d(340px, -185px, 0) rotate(-14deg) scale(1.14); opacity: 0; }
+  10% { opacity: 1; }
+  26% { transform: translate3d(165px, -100px, 0) rotate(-8deg) scale(1.07); opacity: 1; }
+  42% { transform: translate3d(24px, -16px, 0) rotate(-2deg) scale(1.02); opacity: 1; }
+  48% { transform: translate3d(0px, 5px, 0) rotate(2deg) scale(0.98); opacity: 1; }
+  54% { transform: translate3d(0px, 0px, 0) rotate(0deg) scale(1); opacity: 1; }
+  59% { transform: translate3d(-4px, 9px, 0) rotate(-5deg) scale(1.02); }
+  67% { transform: translate3d(0px, 0px, 0) rotate(0deg) scale(1); }
+  75% { transform: translate3d(-5px, 11px, 0) rotate(-6deg) scale(1.02); }
+  84%, 100% { transform: translate3d(0px, 0px, 0) rotate(0deg) scale(1); opacity: 1; }
+}
+
+@keyframes wordmark-pecked {
+  0%, 57%, 66%, 73%, 82%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+  60% { transform: translate3d(-2px, 3px, 0) rotate(-1.3deg); }
+  76% { transform: translate3d(2px, 3px, 0) rotate(1.2deg); }
+}
+
+@keyframes crumb-eaten {
+  0%, 58% { opacity: 1; transform: scale(1) translate3d(0, 0, 0); }
+  63% { opacity: 0.8; transform: scale(0.7) translate3d(-4px, -6px, 0); }
+  76%, 100% { opacity: 0; transform: scale(0.1) translate3d(-8px, -12px, 0); }
+}
+
+@keyframes ink-splat-burst {
+  0%, 58% { opacity: 0; transform: scale(0.2) translate3d(0, 0, 0); }
+  61% { opacity: 1; transform: scale(1.15) translate3d(-5px, -8px, 0); }
+  68% { opacity: 0; transform: scale(1.35) translate3d(-10px, -12px, 0); }
+  73% { opacity: 0; transform: scale(0.2) translate3d(0, 0, 0); }
+  77% { opacity: 1; transform: scale(1.2) translate3d(6px, -9px, 0); }
+  86%, 100% { opacity: 0; transform: scale(1.45) translate3d(12px, -14px, 0); }
+}
+
+.raven-intro-bird {
+  transform-origin: center;
+  @media (prefers-reduced-motion: no-preference) {
+    animation: raven-swoop-in 2.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+}
+
+.raven-intro-wordmark {
+  display: inline-block;
+  @media (prefers-reduced-motion: no-preference) {
+    animation: wordmark-pecked 2.85s ease-out forwards;
+  }
+}
+
+.raven-intro-splat {
+  opacity: 0;
+  @media (prefers-reduced-motion: no-preference) {
+    animation: ink-splat-burst 2.85s ease-out forwards;
+  }
+}
+
+.raven-intro-crumb {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: crumb-eaten 2.85s ease-out forwards;
+  }
+}

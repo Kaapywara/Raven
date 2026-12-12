@@ -1,0 +1,99 @@
+/* Raven Monochromatic Ink & Aged Paper Design System.
+   Co-designed by GPT 6.3 Astra & Antigravity.
+   Modern Web Guidance: color-scheme + light-dark() with prefers-color-scheme fallback. */
+:root {
+  color-scheme: light dark;
+
+  /* Light Mode — Aged Archival Paper & Sumi Ink */
+  --paper-light: #f3f0e8;
+  --surface-light: #faf8f2;
+  --surface-alt-light: #e8e4da;
+  --ink-light: #20201e;
+  --ink-muted-light: #625f59;
+  --border-subtle-light: #d4d0c6;
+  --border-control-light: #858078;
+  --action-bg-light: #20201e;
+  --action-text-light: #faf8f2;
+  --dot-light: rgba(32, 32, 30, 0.055);
+  --backdrop-light: rgba(32, 32, 30, 0.34);
+
+  /* Dark Mode — Nocturnal Ink & Warm Bone Paper */
+  --paper-dark: #181818;
+  --surface-dark: #222222;
+  --surface-alt-dark: #2c2c2c;
+  --ink-dark: #f0ede5;
+  --ink-muted-dark: #b5b2aa;
+  --border-subtle-dark: #3e3e3a;
+  --border-control-dark: #828079;
+  --action-bg-dark: #f0ede5;
+  --action-text-dark: #181818;
+  --dot-dark: rgba(240, 237, 229, 0.045);
+  --backdrop-dark: rgba(0, 0, 0, 0.58);
+
+  /* Fallbacks before @supports (color: light-dark(...)) */
+  --bg-paper: var(--paper-light);
+  --bg-surface: var(--surface-light);
+  --bg-surface-alt: var(--surface-alt-light);
+  --ink: var(--ink-light);
+  --ink-muted: var(--ink-muted-light);
+  --border-subtle: var(--border-subtle-light);
+  --border-control: var(--border-control-light);
+  --action-bg: var(--action-bg-light);
+  --action-text: var(--action-text-light);
+  --focus-ring: var(--ink-light);
+  --dot-color: var(--dot-light);
+  --backdrop-color: var(--backdrop-light);
+
+  @media (prefers-color-scheme: dark) {
+    --bg-paper: var(--paper-dark);
+    --bg-surface: var(--surface-dark);
+    --bg-surface-alt: var(--surface-alt-dark);
+    --ink: var(--ink-dark);
+    --ink-muted: var(--ink-muted-dark);
+    --border-subtle: var(--border-subtle-dark);
+    --border-control: var(--border-control-dark);
+    --action-bg: var(--action-bg-dark);
+    --action-text: var(--action-text-dark);
+    --focus-ring: var(--ink-dark);
+    --dot-color: var(--dot-dark);
+    --backdrop-color: var(--backdrop-dark);
+  }
+
+  @supports (color: light-dark(white, black)) {
+    --bg-paper: light-dark(var(--paper-light), var(--paper-dark));
+    --bg-surface: light-dark(var(--surface-light), var(--surface-dark));
+    --bg-surface-alt: light-dark(var(--surface-alt-light), var(--surface-alt-dark));
+    --ink: light-dark(var(--ink-light), var(--ink-dark));
+    --ink-muted: light-dark(var(--ink-muted-light), var(--ink-muted-dark));
+    --border-subtle: light-dark(var(--border-subtle-light), var(--border-subtle-dark));
+    --border-control: light-dark(var(--border-control-light), var(--border-control-dark));
+    --action-bg: light-dark(var(--action-bg-light), var(--action-bg-dark));
+    --action-text: light-dark(var(--action-text-light), var(--action-text-dark));
+    --focus-ring: light-dark(var(--ink-light), var(--ink-dark));
+    --dot-color: light-dark(var(--dot-light), var(--dot-dark));
+    --backdrop-color: light-dark(var(--backdrop-light), var(--backdrop-dark));
+  }
+
+  &:has(> head > meta[name="color-scheme"][content="dark"]) {
+    color-scheme: dark;
+  }
+
+  &:has(> head > meta[name="color-scheme"][content="light"]) {
+    color-scheme: light;
+  }
+
+  --font-display: "Georgia", "Palatino Linotype", "Book Antiqua", serif;
+  --font-ui: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Code", "Fira Code", Consolas, monospace;
+
+  /* Spacing & radius scale */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  --radius-control: 6px;
+  --radius-surface: 10px;
+}

@@ -1,0 +1,23 @@
+# Dependencies
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+
+# Rust / Tauri
+src-tauri/target/
+src-tauri/gen/
+
+# Compiled binaries & release outputs (distributed via GitHub Releases, not Git tree)
+*.exe
+*.msi
+SHA256SUMS.txt
+release-assets/
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+*.log
+*.part
+.env
+.env.*

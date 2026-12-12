@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Raven">
+  <rect width="128" height="128" rx="24" fill="#f5f1e8"/>
+  <path d="M24 88 C32 62, 54 44, 78 24 C74 44, 68 58, 92 48 C82 62, 74 72, 102 68 C82 82, 66 86, 48 88 L42 104 L34 94 L24 98 Z" fill="#111111"/>
+  <circle cx="42" cy="70" r="4" fill="#f5f1e8"/>
+  <circle cx="96" cy="30" r="3" fill="#111111"/>
+  <circle cx="28" cy="48" r="2.5" fill="#111111"/>
+</svg>

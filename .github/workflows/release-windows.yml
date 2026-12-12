@@ -1,0 +1,129 @@
+name: Build & Publish Windows x64 Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Setup Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Verify frontend (typecheck, lint, tests)
+        run: |
+          npm run typecheck
+          npm run lint
+          npm test
+
+      - name: Verify Rust core (fmt, clippy, tests)
+        working-directory: src-tauri
+        run: |
+          cargo fmt --all -- --check
+          cargo clippy -p raven-core --all-targets -- -D warnings
+          cargo test -p raven-core
+
+      - name: Build Tauri Windows x64 binaries (portable .exe, NSIS, MSI)
+        run: npm run tauri build
+
+      - name: Stage release assets and SHA-256 checksums
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $tag = if ($env:GITHUB_REF_TYPE -eq "tag") { $env:GITHUB_REF_NAME } else { "dev" }
+          $assetsDir = "release-assets"
+          New-Item -ItemType Directory -Force -Path $assetsDir | Out-Null
+
+          $portable = "src-tauri\target\release\raven.exe"
+          if (Test-Path $portable) {
+            Copy-Item $portable (Join-Path $assetsDir "Raven-$tag-windows-x64-portable.exe") -Force
+          }
+
+          Get-ChildItem -Path "src-tauri\target\release\bundle" -Recurse -Include *.exe,*.msi |
+            ForEach-Object {
+              Copy-Item $_.FullName (Join-Path $assetsDir $_.Name) -Force
+            }
+
+          $sumsPath = Join-Path $assetsDir "SHA256SUMS.txt"
+          Get-ChildItem -Path $assetsDir -File |
+            Where-Object { $_.Name -ne "SHA256SUMS.txt" } |
+            Sort-Object Name |
+            ForEach-Object {
+              $h = (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower()
+              "$h  $($_.Name)"
+            } | Out-File -Encoding utf8 $sumsPath
+
+          Get-ChildItem $assetsDir
+          Get-Content $sumsPath
+
+      - name: Upload workflow build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: raven-windows-x64
+          path: release-assets/*
+
+      - name: Extract release notes from CHANGELOG.md
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        run: |
+          $tag = $env:GITHUB_REF_NAME
+          $ver = $tag.TrimStart("v")
+          $lines = Get-Content "CHANGELOG.md"
+          $capturing = $false
+          $out = New-Object System.Collections.Generic.List[string]
+          foreach ($line in $lines) {
+            if ($line -match "^## \[$([regex]::Escape($ver))\]") {
+              $capturing = $true
+              continue
+            }
+            if ($capturing -and $line -match "^## \[") {
+              break
+            }
+            if ($capturing) {
+              $out.Add($line)
+            }
+          }
+          if ($out.Count -eq 0) {
+            $out.Add("Release $tag do Raven para Windows x64 (instalador NSIS, MSI, executável portátil e SHA256SUMS.txt).")
+          }
+          $out | Out-File -Encoding utf8 "release-notes.md"
+
+      - name: Create or update GitHub Release with .exe installers and checksums
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $tag = $env:GITHUB_REF_NAME
+          $files = Get-ChildItem -Path "release-assets" -File | ForEach-Object { $_.FullName }
+
+          $ErrorActionPreference = "Continue"
+          gh release view $tag *> $null
+          $releaseExists = ($LASTEXITCODE -eq 0)
+          $ErrorActionPreference = "Stop"
+
+          if ($releaseExists) {
+            gh release upload $tag @files --clobber
+          } else {
+            gh release create $tag @files --title "Raven $tag" --notes-file "release-notes.md"
+          }
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
