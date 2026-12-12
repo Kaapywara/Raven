@@ -16,6 +16,7 @@ import {
   type EngineCheckState,
   type ThemeChoice,
 } from "./components/SettingsDrawer";
+import { SupportedSitesPanel } from "./components/SupportedSitesPanel";
 import { UrlBar } from "./components/UrlBar";
 import { getStrings, type Locale } from "./i18n";
 import {
@@ -137,6 +138,7 @@ export function App() {
     typeof document === "undefined" ? true : !document.hidden
   );
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState<"download" | "supported">("download");
   const [isTyping, setIsTyping] = useState(false);
   const [celebrating, setCelebrating] = useState(false);
 
@@ -530,7 +532,47 @@ export function App() {
       </header>
 
       <main style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-        <UrlBar
+        <div className="app-tabs" role="tablist" aria-label={strings.tabs.navLabel}>
+          <button
+            id="tab-download"
+            type="button"
+            role="tab"
+            className="app-tab"
+            aria-selected={activeTab === "download"}
+            aria-controls="panel-download"
+            onClick={() => setActiveTab("download")}
+          >
+            {strings.tabs.download}
+          </button>
+          <button
+            id="tab-supported"
+            type="button"
+            role="tab"
+            className="app-tab"
+            aria-selected={activeTab === "supported"}
+            aria-controls="panel-supported"
+            onClick={() => setActiveTab("supported")}
+          >
+            {strings.tabs.supported}
+          </button>
+        </div>
+
+        {activeTab === "supported" ? (
+          <div id="panel-supported" role="tabpanel" aria-labelledby="tab-supported">
+            <SupportedSitesPanel
+              strings={strings}
+              engines={engines}
+              onOpenSettings={() => setSettingsOpen(true)}
+            />
+          </div>
+        ) : (
+          <div
+            id="panel-download"
+            role="tabpanel"
+            aria-labelledby="tab-download"
+            style={{ display: "flex", flexDirection: "column", gap: 16 }}
+          >
+            <UrlBar
           strings={strings}
           url={url}
           onChangeUrl={(next) => {
@@ -695,6 +737,8 @@ export function App() {
             </ul>
           )}
         </section>
+          </div>
+        )}
       </main>
 
       <EngineStatusBar

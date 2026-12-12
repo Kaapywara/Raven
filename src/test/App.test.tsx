@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it } from "vitest";
 import { App } from "../App";
 
-describe("Raven 1.0.0 UI (Playlists, Trim, Batch, Policy Reactions, 10-FPS Line Boil & i18n)", () => {
+describe("Raven 1.1.0 UI (Supported Sites Tab, Text-Free Global Line Boil, Playlists, Trim & i18n)", () => {
   beforeEach(() => {
     localStorage.clear();
   });
@@ -113,5 +113,31 @@ describe("Raven 1.0.0 UI (Playlists, Trim, Batch, Policy Reactions, 10-FPS Line 
       ).toBeGreaterThanOrEqual(1);
     });
     expect(screen.getAllByRole("button", { name: /abrir pasta/i }).length).toBeGreaterThanOrEqual(1);
+  });
+
+  it("opens the Supported Sites & Formats tab and filters platforms and export formats", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await user.click(screen.getByRole("button", { name: /pular abertura/i }));
+    expect(screen.getByText("v1.1.0")).toBeInTheDocument();
+
+    const supportedTab = screen.getByRole("tab", { name: /sites e formatos/i });
+    await user.click(supportedTab);
+    expect(supportedTab).toHaveAttribute("aria-selected", "true");
+
+    expect(screen.getByRole("heading", { name: /sites e formatos suportados/i })).toBeInTheDocument();
+    expect(screen.getByText("YouTube")).toBeInTheDocument();
+    expect(screen.getByText("Pinterest")).toBeInTheDocument();
+    expect(screen.getByText(".mp4")).toBeInTheDocument();
+
+    const search = screen.getByRole("searchbox", { name: /buscar site, domínio ou formato/i });
+    await user.type(search, "twitch");
+    expect(screen.getByText(/streaming e vídeo/i)).toBeInTheDocument();
+    expect(screen.queryByText("Pinterest")).not.toBeInTheDocument();
+
+    await user.clear(search);
+    await user.type(search, "gif");
+    expect(screen.getByText(/clipe animado/i)).toBeInTheDocument();
   });
 });

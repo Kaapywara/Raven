@@ -2,7 +2,7 @@
 
 Aplicativo desktop local, leve, seguro e sem anúncios para baixar e converter mídias autorizadas.
 
-- **Versão atual:** `1.0.0`
+- **Versão atual:** `1.1.0`
 - **Stack:** Tauri 2 + Rust (`raven-core`) + React + TypeScript + Vite + SQLite + `yt-dlp` + `FFmpeg`/`FFprobe`
 - **Identidade visual:** Estética monocromática inspirada em nanquim e papel envelhecido, com **Line Boil global em 10 FPS** (aplicado aos contornos, painéis, abas, botões, divisórias e ilustrações — mantendo todos os textos nítidos), mascote expressivo com abertura animada e suporte completo a temas claro/escuro e `prefers-reduced-motion`.
 

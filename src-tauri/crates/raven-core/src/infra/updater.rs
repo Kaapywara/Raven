@@ -52,7 +52,7 @@ pub async fn update_ytdlp_verified(target_dir: &Path) -> Result<EngineUpdateResu
     let binary_url = format!("https://github.com/yt-dlp/yt-dlp/releases/latest/download/{asset}");
 
     let client = reqwest::Client::builder()
-        .user_agent("Raven/1.0.0")
+        .user_agent("Raven/1.1.0")
         .connect_timeout(Duration::from_secs(15))
         .timeout(Duration::from_secs(180))
         .redirect(Policy::limited(5))

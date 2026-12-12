@@ -2,6 +2,15 @@
 
 Todas as mudanças relevantes do projeto **Raven** são documentadas neste arquivo.
 
+## [1.1.0] - 2026-12-12
+### Adicionado
+- **Aba "Sites e formatos" (`SupportedSitesPanel.tsx`):** navegação dedicada no app (`Baixar` / `Sites e formatos`) com busca instantânea, status ao vivo dos motores locais (`HTTP Direto`, `yt-dlp`, `FFmpeg`, `FFprobe`, `gallery-dl`), lista de plataformas principais, categorias dos +1.000 sites suportados via `yt-dlp`, lista das 15 extensões diretas HTTP/HTTPS, matriz completa dos formatos de conversão (`MP4`, `MKV`, `WebM`, `MP3`, `WAV`, `GIF`) e transparência sobre limites/política.
+- **Script `scripts/update-windows.ps1`:** atualização incremental rápida do `raven.exe` nativo no Windows a partir do workspace WSL.
+- **Supressão de janelas de console no Windows (`CREATE_NO_WINDOW`)** em todos os processos filhos (`yt-dlp`, `ffmpeg`, `ffprobe`, `gallery-dl`) e passagem automática de `--ffmpeg-location`.
+
+### Alterado
+- **Line Boil global sem afetar textos:** estendido o contorno artesanal em 10 FPS para absolutamente todos os painéis, bordas, botões, abas, campos de busca, divisórias, linhas de playlist, molduras de miniatura, caminhos de pasta, barras de progresso e gaveta de Configurações, removendo o filtro de Line Boil de todos os textos para legibilidade impecável.
+
 ## [1.0.0] - 2026-12-12
 ### Adicionado
 - **Playlists e múltiplos links em lote:** suporte a colar vários links (um por linha) direto na fila e cartão `PlaylistCard` com seleção por checkboxes, bloqueio de itens pela política de conteúdo e envio em lote à fila.

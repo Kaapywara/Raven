@@ -3,7 +3,7 @@ import type { AppStrings } from "./ptBR";
 export const enUS: AppStrings = {
   appName: "Raven",
   tagline: "Local downloader for authorized media",
-  version: "v1.0.0",
+  version: "v1.1.0",
   header: {
     settings: "Settings",
   },

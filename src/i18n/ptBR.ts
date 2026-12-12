@@ -8,7 +8,7 @@ import type {
 export const ptBR = {
   appName: "Raven",
   tagline: "Baixador local de mídias autorizadas",
-  version: "v1.0.0",
+  version: "v1.1.0",
   header: {
     settings: "Configurações",
   },

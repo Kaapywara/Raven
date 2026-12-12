@@ -1,7 +1,7 @@
 {
   "name": "raven",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Raven — Baixador e conversor local de mídias autorizadas (Tauri 2 + Rust + React)",
   "type": "module",
   "scripts": {
