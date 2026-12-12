@@ -2,9 +2,9 @@ use std::sync::Arc;
 use tauri::{AppHandle, Emitter, State};
 
 use crate::domain::models::{
-    DownloadProgressEvent, DownloadRequest, DownloadResult, DownloadState, EngineStatus,
-    EngineUpdateResult, EnqueueRequest, HistoryRecord, MediaMetadata, Platform, PlaylistMetadata,
-    PolicyStatus, QueueJobSnapshot, RavenError,
+    DownloadProgressEvent, DownloadRequest, DownloadResult, DownloadState, EngineInstallProgress,
+    EngineInstallSummary, EngineStatus, EngineUpdateResult, EnqueueRequest, HistoryRecord,
+    MediaMetadata, Platform, PlaylistMetadata, PolicyStatus, QueueJobSnapshot, RavenError,
 };
 use crate::domain::platform::{detect_platform, looks_like_direct_media};
 use crate::domain::policy::ContentPolicyEngine;
@@ -17,13 +17,35 @@ use crate::infra::gallery_dl::probe_single_item_with_gallery_dl;
 use crate::infra::process::TaskRegistry;
 use crate::infra::queue::QueueManager;
 use crate::infra::storage::RavenStorage;
-use crate::infra::updater::{rollback_ytdlp as rollback_ytdlp_bin, update_ytdlp_verified};
+use crate::infra::updater::{
+    install_deno_with_progress, install_ffmpeg_with_progress,
+    install_missing_engines as install_missing_engines_core, install_ytdlp_with_progress,
+    rollback_ytdlp as rollback_ytdlp_bin,
+};
 use crate::infra::ytdlp::{
     analyze_playlist_with_ytdlp, analyze_with_ytdlp, download_mp4_with_ytdlp,
 };
 
 pub const PROGRESS_EVENT_NAME: &str = "raven://download-progress";
 pub const QUEUE_EVENT_NAME: &str = "raven://queue-updated";
+pub const ENGINE_INSTALL_EVENT_NAME: &str = "raven://engine-install-progress";
+
+fn local_binaries_dir() -> std::path::PathBuf {
+    dirs::data_local_dir()
+        .unwrap_or_else(std::env::temp_dir)
+        .join("Raven")
+        .join("binaries")
+}
+
+async fn ensure_queue_idle_for_engine_change(queue: &QueueManager) -> Result<(), RavenError> {
+    if queue.has_active_jobs().await {
+        return Err(RavenError::Execution(
+            "aguarde a conclusão ou cancele as tarefas ativas na fila antes de instalar ou atualizar motores."
+                .into(),
+        ));
+    }
+    Ok(())
+}
 
 #[tauri::command]
 pub async fn detect_engines() -> Result<EngineStatus, RavenError> {
@@ -211,20 +233,65 @@ pub fn get_history_enabled(storage: State<'_, RavenStorage>) -> Result<bool, Rav
 }
 
 #[tauri::command]
-pub async fn update_ytdlp() -> Result<EngineUpdateResult, RavenError> {
-    let bin_dir = dirs::data_local_dir()
-        .unwrap_or_else(std::env::temp_dir)
-        .join("Raven")
-        .join("binaries");
-    update_ytdlp_verified(&bin_dir).await
+pub async fn update_ytdlp(
+    app: AppHandle,
+    queue: State<'_, QueueManager>,
+) -> Result<EngineUpdateResult, RavenError> {
+    ensure_queue_idle_for_engine_change(&queue).await?;
+    let bin_dir = local_binaries_dir();
+    let emit_app = app.clone();
+    install_ytdlp_with_progress(&bin_dir, move |ev: EngineInstallProgress| {
+        let _ = emit_app.emit(ENGINE_INSTALL_EVENT_NAME, ev);
+    })
+    .await
 }
 
 #[tauri::command]
-pub async fn rollback_ytdlp() -> Result<String, RavenError> {
-    let bin_dir = dirs::data_local_dir()
-        .unwrap_or_else(std::env::temp_dir)
-        .join("Raven")
-        .join("binaries");
+pub async fn install_ffmpeg(
+    app: AppHandle,
+    queue: State<'_, QueueManager>,
+) -> Result<EngineUpdateResult, RavenError> {
+    ensure_queue_idle_for_engine_change(&queue).await?;
+    let bin_dir = local_binaries_dir();
+    let emit_app = app.clone();
+    install_ffmpeg_with_progress(&bin_dir, move |ev: EngineInstallProgress| {
+        let _ = emit_app.emit(ENGINE_INSTALL_EVENT_NAME, ev);
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn install_deno(
+    app: AppHandle,
+    queue: State<'_, QueueManager>,
+) -> Result<EngineUpdateResult, RavenError> {
+    ensure_queue_idle_for_engine_change(&queue).await?;
+    let bin_dir = local_binaries_dir();
+    let emit_app = app.clone();
+    install_deno_with_progress(&bin_dir, move |ev: EngineInstallProgress| {
+        let _ = emit_app.emit(ENGINE_INSTALL_EVENT_NAME, ev);
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn install_missing_engines(
+    app: AppHandle,
+    queue: State<'_, QueueManager>,
+) -> Result<EngineInstallSummary, RavenError> {
+    ensure_queue_idle_for_engine_change(&queue).await?;
+    let bin_dir = local_binaries_dir();
+    let emit_app = app.clone();
+    install_missing_engines_core(&bin_dir, move |ev: EngineInstallProgress| {
+        let _ = emit_app.emit(ENGINE_INSTALL_EVENT_NAME, ev);
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn rollback_ytdlp(queue: State<'_, QueueManager>) -> Result<String, RavenError> {
+    ensure_queue_idle_for_engine_change(&queue).await?;
+    let bin_dir = local_binaries_dir();
     rollback_ytdlp_bin(&bin_dir).await
 }
 

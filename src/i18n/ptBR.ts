@@ -8,7 +8,7 @@ import type {
 export const ptBR = {
   appName: "Raven",
   tagline: "Baixador local de mídias autorizadas",
-  version: "v1.1.0",
+  version: "v1.2.0",
   header: {
     settings: "Configurações",
   },
@@ -132,10 +132,20 @@ export const ptBR = {
     policyRefreshNote: "Validação 100% local • atualização automática a cada 24h • zero envio de URLs.",
     enginesGroup: "Motores locais",
     optionalFallback: "opcional",
+    denoHint: "JS YouTube",
     recheck: "Verificar novamente",
+    installMissing: "Instalar motores faltantes",
+    installingEngines: "Instalando motores…",
     updateYtDlp: "Atualizar yt-dlp (SHA-256)",
     updatingYtDlp: "Verificando e baixando…",
+    installFfmpeg: "Instalar / Atualizar FFmpeg",
+    installDeno: "Instalar Deno (YouTube)",
     rollbackYtDlp: "Rollback yt-dlp",
+    setupBannerTitle: "Faltam motores locais de mídia",
+    setupBannerBody:
+      "Links diretos já funcionam, mas para YouTube, TikTok, Pinterest e conversão MP3/GIF o Raven precisa do yt-dlp, FFmpeg e Deno. Instale tudo em 1 clique com verificação SHA-256 (sem abrir terminal).",
+    setupBannerDone: "Motores instalados e verificados com SHA-256!",
+    setupDismiss: "Depois",
     aboutGroup: "Sobre",
     aboutText:
       "Aplicativo desktop local sem anúncios, contas ou telemetria. Utilize apenas com mídias autorizadas.",
@@ -149,7 +159,8 @@ export const ptBR = {
     failed: "Falha na verificação",
     webPreviewSummary: "Modo prévia web (simulação local)",
     allReadySummary: "Motores prontos (yt-dlp, FFmpeg, FFprobe)",
-    partialSummary: "Alguns motores ausentes — veja em Configurações",
+    partialSummary: "Faltam motores — instale em 1 clique",
+    quickInstall: "Instalar motores",
   },
   formats: {
     mp4: "MP4",

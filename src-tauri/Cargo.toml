@@ -4,7 +4,7 @@ resolver = "2"
 
 [package]
 name = "raven"
-version = "1.1.0"
+version = "1.2.0"
 description = "Raven — Baixador e conversor local de mídias autorizadas"
 authors = ["Matheus"]
 edition = "2021"

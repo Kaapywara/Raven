@@ -59,10 +59,11 @@ async fn probe_binary(base_name: &str, version_arg: &str) -> EngineBinaryInfo {
 }
 
 pub async fn detect_all_engines() -> EngineStatus {
-    let (yt_dlp, ffmpeg, ffprobe, gallery_dl) = tokio::join!(
+    let (yt_dlp, ffmpeg, ffprobe, deno, gallery_dl) = tokio::join!(
         probe_binary("yt-dlp", "--version"),
         probe_binary("ffmpeg", "-version"),
         probe_binary("ffprobe", "-version"),
+        probe_binary("deno", "--version"),
         probe_binary("gallery-dl", "--version")
     );
 
@@ -70,6 +71,7 @@ pub async fn detect_all_engines() -> EngineStatus {
         yt_dlp,
         ffmpeg,
         ffprobe,
+        deno,
         gallery_dl,
     }
 }
@@ -90,6 +92,13 @@ pub async fn resolve_ffmpeg_binary() -> Option<PathBuf> {
 
 pub async fn resolve_ffprobe_binary() -> Option<PathBuf> {
     probe_binary("ffprobe", "-version")
+        .await
+        .path
+        .map(PathBuf::from)
+}
+
+pub async fn resolve_deno_binary() -> Option<PathBuf> {
+    probe_binary("deno", "--version")
         .await
         .path
         .map(PathBuf::from)

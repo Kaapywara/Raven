@@ -31,6 +31,7 @@ export interface EngineStatus {
   ytDlp: EngineBinaryInfo;
   ffmpeg: EngineBinaryInfo;
   ffprobe: EngineBinaryInfo;
+  deno: EngineBinaryInfo;
   galleryDl: EngineBinaryInfo;
 }
 
@@ -110,6 +111,19 @@ export interface EngineUpdateResult {
   sha256: string;
   installedPath: string;
   rollbackAvailable: boolean;
+}
+
+export interface EngineInstallProgress {
+  engine: string;
+  stage: string;
+  percent: number | null;
+  message: string;
+}
+
+export interface EngineInstallSummary {
+  installed: EngineUpdateResult[];
+  skipped: string[];
+  errors: string[];
 }
 
 export interface EnqueueRequest {

@@ -89,6 +89,11 @@ impl QueueManager {
         self.state.lock().await.max_concurrency
     }
 
+    pub async fn has_active_jobs(&self) -> bool {
+        let st = self.state.lock().await;
+        st.active_count > 0 || !st.pending.is_empty()
+    }
+
     pub async fn set_concurrency(&self, next: usize) -> usize {
         let clamped = next.clamp(1, 4);
         {

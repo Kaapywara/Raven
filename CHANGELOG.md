@@ -2,6 +2,17 @@
 
 Todas as mudanças relevantes do projeto **Raven** são documentadas neste arquivo.
 
+## [1.2.0] - 2026-12-12
+### Adicionado
+- **Instalador integrado de motores em 1 clique (sem precisar abrir PowerShell):**
+  - Instala e valida automaticamente **`yt-dlp`**, **`FFmpeg` + `FFprobe`** (extraídos em Rust puro do mesmo pacote oficial BtbN Win64 GPL) e **`Deno`** (runtime JS exigido pelo `yt-dlp` atual para suporte completo ao YouTube) direto para `%LOCALAPPDATA%\Raven\binaries`.
+  - **Verificação SHA-256 obrigatória** antes da extração/ativação, resolução de release única na API oficial do GitHub (eliminando condição de corrida entre manifesto e binário), proteção contra *Zip Slip*, teste `--version` / `-version` em staging com timeout de 15s, backup `.bak` e bloqueio automático caso haja downloads em andamento na fila.
+  - Barra de progresso em tempo real (`raven://engine-install-progress`) no cartão de configuração inicial, na aba **Sites e formatos**, na barra inferior e em **Configurações → Motores locais**.
+- **Detecção e integração automática do `Deno`:** quando disponível em `%LOCALAPPDATA%\Raven\binaries`, o Raven passa `--js-runtimes deno:<caminho>` automaticamente ao `yt-dlp`.
+
+### Alterado
+- Atualização do `yt-dlp` em `infra/updater.rs` endurecida para resolver uma única release fixa antes de baixar `SHA2-256SUMS` e o executável correspondente.
+
 ## [1.1.0] - 2026-12-12
 ### Adicionado
 - **Aba "Sites e formatos" (`SupportedSitesPanel.tsx`):** navegação dedicada no app (`Baixar` / `Sites e formatos`) com busca instantânea, status ao vivo dos motores locais (`HTTP Direto`, `yt-dlp`, `FFmpeg`, `FFprobe`, `gallery-dl`), lista de plataformas principais, categorias dos +1.000 sites suportados via `yt-dlp`, lista das 15 extensões diretas HTTP/HTTPS, matriz completa dos formatos de conversão (`MP4`, `MKV`, `WebM`, `MP3`, `WAV`, `GIF`) e transparência sobre limites/política.

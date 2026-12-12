@@ -15,7 +15,7 @@ use crate::domain::policy::ContentPolicyEngine;
 use crate::domain::validation::{
     redact_sensitive_query_params, resolve_unique_path, sanitize_filename, validate_url_syntax,
 };
-use crate::infra::engines::resolve_ffmpeg_binary;
+use crate::infra::engines::{resolve_deno_binary, resolve_ffmpeg_binary};
 use crate::infra::process::hidden_command;
 
 #[derive(Debug, Deserialize)]
@@ -93,13 +93,20 @@ pub async fn analyze_with_ytdlp(
     policy: &ContentPolicyEngine,
 ) -> Result<MediaMetadata, RavenError> {
     policy.enforce_url(url)?;
-    let output = hidden_command(ytdlp_bin)
-        .arg("--ignore-config")
+    let mut cmd = hidden_command(ytdlp_bin);
+    cmd.arg("--ignore-config")
         .arg("--dump-single-json")
         .arg("--no-playlist")
         .arg("--no-warnings")
         .arg("--no-exec")
-        .arg("--skip-download")
+        .arg("--skip-download");
+
+    if let Some(deno_bin) = resolve_deno_binary().await {
+        cmd.arg("--js-runtimes")
+            .arg(format!("deno:{}", deno_bin.display()));
+    }
+
+    let output = cmd
         .arg("--")
         .arg(url.as_str())
         .kill_on_drop(true)
@@ -265,15 +272,22 @@ pub async fn analyze_playlist_with_ytdlp(
 ) -> Result<PlaylistMetadata, RavenError> {
     policy.enforce_url(url)?;
 
-    let output = hidden_command(ytdlp_bin)
-        .arg("--ignore-config")
+    let mut cmd = hidden_command(ytdlp_bin);
+    cmd.arg("--ignore-config")
         .arg("--flat-playlist")
         .arg("--dump-single-json")
         .arg("--no-warnings")
         .arg("--no-exec")
         .arg("--skip-download")
         .arg("--playlist-end")
-        .arg("50")
+        .arg("50");
+
+    if let Some(deno_bin) = resolve_deno_binary().await {
+        cmd.arg("--js-runtimes")
+            .arg(format!("deno:{}", deno_bin.display()));
+    }
+
+    let output = cmd
         .arg("--")
         .arg(url.as_str())
         .kill_on_drop(true)
@@ -378,6 +392,11 @@ where
                 cmd.arg("--ffmpeg-location").arg(ffmpeg_dir);
             }
         }
+    }
+
+    if let Some(deno_bin) = resolve_deno_binary().await {
+        cmd.arg("--js-runtimes")
+            .arg(format!("deno:{}", deno_bin.display()));
     }
 
     let mut child = cmd

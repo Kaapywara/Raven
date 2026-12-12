@@ -3,7 +3,7 @@ import type { AppStrings } from "./ptBR";
 export const enUS: AppStrings = {
   appName: "Raven",
   tagline: "Local downloader for authorized media",
-  version: "v1.1.0",
+  version: "v1.2.0",
   header: {
     settings: "Settings",
   },
@@ -127,10 +127,20 @@ export const enUS: AppStrings = {
     policyRefreshNote: "100% local evaluation • 24h auto-refresh • zero URLs sent.",
     enginesGroup: "Local engines",
     optionalFallback: "optional",
+    denoHint: "YouTube JS",
     recheck: "Check again",
+    installMissing: "Install missing engines",
+    installingEngines: "Installing engines…",
     updateYtDlp: "Update yt-dlp (SHA-256)",
     updatingYtDlp: "Verifying & downloading…",
+    installFfmpeg: "Install / Update FFmpeg",
+    installDeno: "Install Deno (YouTube)",
     rollbackYtDlp: "Rollback yt-dlp",
+    setupBannerTitle: "Local media engines missing",
+    setupBannerBody:
+      "Direct HTTP links already work, while YouTube, TikTok, Pinterest, and MP3/GIF conversion need yt-dlp, FFmpeg, and Deno. Install everything in 1 click with SHA-256 verification (no terminal needed).",
+    setupBannerDone: "Engines installed and verified with SHA-256!",
+    setupDismiss: "Later",
     aboutGroup: "About",
     aboutText:
       "Local desktop app with no ads, accounts, or telemetry. Use only with authorized media.",
@@ -144,7 +154,8 @@ export const enUS: AppStrings = {
     failed: "Check failed",
     webPreviewSummary: "Web preview mode (local simulation)",
     allReadySummary: "Engines ready (yt-dlp, FFmpeg, FFprobe)",
-    partialSummary: "Some engines missing — check Settings",
+    partialSummary: "Engines missing — 1-click install available",
+    quickInstall: "Install engines",
   },
   formats: {
     mp4: "MP4",

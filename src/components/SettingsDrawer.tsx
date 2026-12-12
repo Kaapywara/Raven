@@ -1,11 +1,17 @@
 import { useEffect, useRef, useState } from "react";
 import type { AppStrings, Locale } from "../i18n";
 import {
+  installDeno,
+  installFfmpeg,
   isTauriRuntime,
   rollbackYtDlp,
   updateYtDlp,
 } from "../services/ravenBridge";
-import type { EngineStatus, PolicyStatus } from "../types/raven";
+import type {
+  EngineInstallProgress,
+  EngineStatus,
+  PolicyStatus,
+} from "../types/raven";
 import type { BoilIntensity } from "./BoilingFilterDefs";
 
 export type ThemeChoice = "system" | "light" | "dark";
@@ -35,6 +41,9 @@ interface SettingsDrawerProps {
   policyStatus: PolicyStatus | null;
   engines: EngineStatus | null;
   engineState: EngineCheckState;
+  installingEngines: boolean;
+  engineInstallProgress: EngineInstallProgress | null;
+  onInstallMissingEngines: () => Promise<void>;
   onRecheckEngines: () => void;
 }
 
@@ -62,6 +71,9 @@ export function SettingsDrawer({
   policyStatus,
   engines,
   engineState,
+  installingEngines,
+  engineInstallProgress,
+  onInstallMissingEngines,
   onRecheckEngines,
 }: SettingsDrawerProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -103,6 +115,34 @@ export function SettingsDrawer({
     }
   };
 
+  const handleInstallFfmpeg = async () => {
+    setUpdatingEngine(true);
+    setEngineFeedback(null);
+    try {
+      const res = await installFfmpeg();
+      setEngineFeedback(`FFmpeg + FFprobe (${res.version}) SHA-256 ok`);
+      onRecheckEngines();
+    } catch (err) {
+      setEngineFeedback(err instanceof Error ? err.message : String(err));
+    } finally {
+      setUpdatingEngine(false);
+    }
+  };
+
+  const handleInstallDeno = async () => {
+    setUpdatingEngine(true);
+    setEngineFeedback(null);
+    try {
+      const res = await installDeno();
+      setEngineFeedback(`Deno (${res.version}) SHA-256 ok`);
+      onRecheckEngines();
+    } catch (err) {
+      setEngineFeedback(err instanceof Error ? err.message : String(err));
+    } finally {
+      setUpdatingEngine(false);
+    }
+  };
+
   const handleRollbackYtDlp = async () => {
     setUpdatingEngine(true);
     setEngineFeedback(null);
@@ -117,11 +157,19 @@ export function SettingsDrawer({
     }
   };
 
+  const busy = updatingEngine || installingEngines;
+  const hasMissingCore =
+    !engines?.ytDlp.available ||
+    !engines?.ffmpeg.available ||
+    !engines?.ffprobe.available ||
+    !engines?.deno.available;
+
   const engineRows = [
-    { name: "yt-dlp", info: engines?.ytDlp, optional: false },
-    { name: "FFmpeg", info: engines?.ffmpeg, optional: false },
-    { name: "FFprobe", info: engines?.ffprobe, optional: false },
-    { name: "gallery-dl", info: engines?.galleryDl, optional: true },
+    { name: "yt-dlp", info: engines?.ytDlp, tag: null },
+    { name: "FFmpeg", info: engines?.ffmpeg, tag: null },
+    { name: "FFprobe", info: engines?.ffprobe, tag: null },
+    { name: "Deno", info: engines?.deno, tag: strings.settings.denoHint },
+    { name: "gallery-dl", info: engines?.galleryDl, tag: strings.settings.optionalFallback },
   ];
 
   return (
@@ -378,7 +426,7 @@ export function SettingsDrawer({
             {strings.settings.enginesGroup}
           </h3>
           <ul className="engine-list">
-            {engineRows.map(({ name, info, optional }) => {
+            {engineRows.map(({ name, info, tag }) => {
               const statusLabel =
                 engineState === "checking"
                   ? strings.engines.checking
@@ -391,7 +439,7 @@ export function SettingsDrawer({
                 <li key={name} className="engine-item">
                   <span className="engine-item-name">
                     {name}
-                    {optional ? ` (${strings.settings.optionalFallback})` : ""}
+                    {tag ? ` (${tag})` : ""}
                   </span>
                   <span>{statusLabel}</span>
                 </li>
@@ -401,33 +449,74 @@ export function SettingsDrawer({
           {!isTauriRuntime() && (
             <p className="field-hint">{strings.engines.webPreviewSummary}</p>
           )}
+          {busy && engineInstallProgress && (
+            <div role="status" aria-live="polite" style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+              <span className="field-hint meta-mono">{engineInstallProgress.message}</span>
+              <div className="progress-track">
+                <div
+                  className={`progress-fill ${engineInstallProgress.percent === null ? "progress-fill-indeterminate" : ""}`}
+                  style={
+                    engineInstallProgress.percent !== null
+                      ? { width: `${Math.min(100, Math.max(0, engineInstallProgress.percent))}%` }
+                      : undefined
+                  }
+                />
+              </div>
+            </div>
+          )}
           {engineFeedback && (
             <p className="field-hint meta-mono" role="status">
               {engineFeedback}
             </p>
           )}
           <div className="preview-actions">
-            <button type="button" className="btn" onClick={onRecheckEngines}>
+            {hasMissingCore && (
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={onInstallMissingEngines}
+                disabled={busy}
+              >
+                <span className="btn-label">
+                  {busy ? strings.settings.installingEngines : strings.settings.installMissing}
+                </span>
+              </button>
+            )}
+            <button type="button" className="btn" onClick={onRecheckEngines} disabled={busy}>
               <span className="btn-label">{strings.settings.recheck}</span>
             </button>
             <button
               type="button"
               className="btn"
               onClick={handleUpdateYtDlp}
-              disabled={updatingEngine}
+              disabled={busy}
             >
               <span className="btn-label">
-                {updatingEngine
-                  ? strings.settings.updatingYtDlp
-                  : strings.settings.updateYtDlp}
+                {busy ? strings.settings.updatingYtDlp : strings.settings.updateYtDlp}
               </span>
+            </button>
+            <button
+              type="button"
+              className="btn"
+              onClick={handleInstallFfmpeg}
+              disabled={busy}
+            >
+              <span className="btn-label">{strings.settings.installFfmpeg}</span>
+            </button>
+            <button
+              type="button"
+              className="btn"
+              onClick={handleInstallDeno}
+              disabled={busy}
+            >
+              <span className="btn-label">{strings.settings.installDeno}</span>
             </button>
             {rollbackAvailable && (
               <button
                 type="button"
                 className="btn btn-subtle"
                 onClick={handleRollbackYtDlp}
-                disabled={updatingEngine}
+                disabled={busy}
               >
                 <span className="btn-label">{strings.settings.rollbackYtDlp}</span>
               </button>

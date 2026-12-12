@@ -116,6 +116,7 @@ pub struct EngineStatus {
     pub yt_dlp: EngineBinaryInfo,
     pub ffmpeg: EngineBinaryInfo,
     pub ffprobe: EngineBinaryInfo,
+    pub deno: EngineBinaryInfo,
     pub gallery_dl: EngineBinaryInfo,
 }
 
@@ -316,6 +317,23 @@ pub struct EngineUpdateResult {
     pub sha256: String,
     pub installed_path: String,
     pub rollback_available: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct EngineInstallProgress {
+    pub engine: String,
+    pub stage: String,
+    pub percent: Option<f64>,
+    pub message: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct EngineInstallSummary {
+    pub installed: Vec<EngineUpdateResult>,
+    pub skipped: Vec<String>,
+    pub errors: Vec<String>,
 }
 
 #[derive(Debug, Error)]

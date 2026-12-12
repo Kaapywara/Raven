@@ -1,4 +1,6 @@
 import type {
+  EngineInstallProgress,
+  EngineInstallSummary,
   EngineStatus,
   EngineUpdateResult,
   EnqueueRequest,
@@ -44,9 +46,10 @@ function hostMatchesBlocked(hostname: string): boolean {
 export async function detectEngines(): Promise<EngineStatus> {
   if (!isTauriRuntime()) {
     return {
-      ytDlp: { available: false, path: null, version: null },
-      ffmpeg: { available: false, path: null, version: null },
-      ffprobe: { available: false, path: null, version: null },
+      ytDlp: { available: previewInstalledEngines.has("yt-dlp"), path: null, version: previewInstalledEngines.has("yt-dlp") ? "2026.12.06 (prévia)" : null },
+      ffmpeg: { available: previewInstalledEngines.has("ffmpeg"), path: null, version: previewInstalledEngines.has("ffmpeg") ? "ffmpeg 8.1 (prévia)" : null },
+      ffprobe: { available: previewInstalledEngines.has("ffmpeg"), path: null, version: previewInstalledEngines.has("ffmpeg") ? "ffprobe 8.1 (prévia)" : null },
+      deno: { available: previewInstalledEngines.has("deno"), path: null, version: previewInstalledEngines.has("deno") ? "deno 2.9.9 (prévia)" : null },
       galleryDl: { available: false, path: null, version: null },
     };
   }
@@ -179,8 +182,37 @@ export async function revealInFolder(path: string): Promise<void> {
   await invoke<void>("reveal_in_folder", { path });
 }
 
+const previewInstalledEngines = new Set<string>();
+const previewEngineProgressListeners = new Set<(ev: EngineInstallProgress) => void>();
+
+function emitPreviewEngineProgress(ev: EngineInstallProgress) {
+  previewEngineProgressListeners.forEach((cb) => cb(ev));
+}
+
+export async function subscribeEngineInstallProgress(
+  onProgress: (ev: EngineInstallProgress) => void
+): Promise<() => void> {
+  if (!isTauriRuntime()) {
+    previewEngineProgressListeners.add(onProgress);
+    return () => {
+      previewEngineProgressListeners.delete(onProgress);
+    };
+  }
+  const { listen } = await import("@tauri-apps/api/event");
+  return listen<EngineInstallProgress>("raven://engine-install-progress", (event) => {
+    onProgress(event.payload);
+  });
+}
+
 export async function updateYtDlp(): Promise<EngineUpdateResult> {
   if (!isTauriRuntime()) {
+    emitPreviewEngineProgress({
+      engine: "yt-dlp",
+      stage: "completed",
+      percent: 100,
+      message: "yt-dlp 2026.12.06 (prévia) verificado.",
+    });
+    previewInstalledEngines.add("yt-dlp");
     return {
       engine: "yt-dlp",
       version: "2026.12.06 (prévia)",
@@ -191,6 +223,73 @@ export async function updateYtDlp(): Promise<EngineUpdateResult> {
   }
   const { invoke } = await import("@tauri-apps/api/core");
   return invoke<EngineUpdateResult>("update_ytdlp");
+}
+
+export async function installFfmpeg(): Promise<EngineUpdateResult> {
+  if (!isTauriRuntime()) {
+    emitPreviewEngineProgress({
+      engine: "ffmpeg",
+      stage: "completed",
+      percent: 100,
+      message: "FFmpeg e FFprobe (prévia) verificados.",
+    });
+    previewInstalledEngines.add("ffmpeg");
+    return {
+      engine: "ffmpeg",
+      version: "ffmpeg 8.1 (prévia)",
+      sha256: "verified-sha256-preview",
+      installedPath: "~/Raven/binaries/ffmpeg",
+      rollbackAvailable: false,
+    };
+  }
+  const { invoke } = await import("@tauri-apps/api/core");
+  return invoke<EngineUpdateResult>("install_ffmpeg");
+}
+
+export async function installDeno(): Promise<EngineUpdateResult> {
+  if (!isTauriRuntime()) {
+    emitPreviewEngineProgress({
+      engine: "deno",
+      stage: "completed",
+      percent: 100,
+      message: "Deno 2.9.9 (prévia) verificado.",
+    });
+    previewInstalledEngines.add("deno");
+    return {
+      engine: "deno",
+      version: "deno 2.9.9 (prévia)",
+      sha256: "verified-sha256-preview",
+      installedPath: "~/Raven/binaries/deno",
+      rollbackAvailable: false,
+    };
+  }
+  const { invoke } = await import("@tauri-apps/api/core");
+  return invoke<EngineUpdateResult>("install_deno");
+}
+
+export async function installMissingEngines(): Promise<EngineInstallSummary> {
+  if (!isTauriRuntime()) {
+    const installed: EngineUpdateResult[] = [];
+    const skipped: string[] = [];
+    if (previewInstalledEngines.has("yt-dlp")) {
+      skipped.push("yt-dlp");
+    } else {
+      installed.push(await updateYtDlp());
+    }
+    if (previewInstalledEngines.has("ffmpeg")) {
+      skipped.push("ffmpeg");
+    } else {
+      installed.push(await installFfmpeg());
+    }
+    if (previewInstalledEngines.has("deno")) {
+      skipped.push("deno");
+    } else {
+      installed.push(await installDeno());
+    }
+    return { installed, skipped, errors: [] };
+  }
+  const { invoke } = await import("@tauri-apps/api/core");
+  return invoke<EngineInstallSummary>("install_missing_engines");
 }
 
 export async function rollbackYtDlp(): Promise<string> {

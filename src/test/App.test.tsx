@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it } from "vitest";
 import { App } from "../App";
 
-describe("Raven 1.1.0 UI (Supported Sites Tab, Text-Free Global Line Boil, Playlists, Trim & i18n)", () => {
+describe("Raven 1.2.0 UI (1-Click Engine Installer, Supported Sites Tab, Text-Free Line Boil & i18n)", () => {
   beforeEach(() => {
     localStorage.clear();
   });
@@ -115,12 +115,12 @@ describe("Raven 1.1.0 UI (Supported Sites Tab, Text-Free Global Line Boil, Playl
     expect(screen.getAllByRole("button", { name: /abrir pasta/i }).length).toBeGreaterThanOrEqual(1);
   });
 
-  it("opens the Supported Sites & Formats tab and filters platforms and export formats", async () => {
+  it("opens the Supported Sites & Formats tab, filters platforms, and runs 1-click missing engine installer", async () => {
     const user = userEvent.setup();
     render(<App />);
 
     await user.click(screen.getByRole("button", { name: /pular abertura/i }));
-    expect(screen.getByText("v1.1.0")).toBeInTheDocument();
+    expect(screen.getByText("v1.2.0")).toBeInTheDocument();
 
     const supportedTab = screen.getByRole("tab", { name: /sites e formatos/i });
     await user.click(supportedTab);
@@ -130,6 +130,15 @@ describe("Raven 1.1.0 UI (Supported Sites Tab, Text-Free Global Line Boil, Playl
     expect(screen.getByText("YouTube")).toBeInTheDocument();
     expect(screen.getByText("Pinterest")).toBeInTheDocument();
     expect(screen.getByText(".mp4")).toBeInTheDocument();
+
+    const installBtn = screen.getByRole("button", { name: /instalar motores faltantes/i });
+    await user.click(installBtn);
+
+    await waitFor(() => {
+      expect(screen.getByText(/yt-dlp: ativo/i)).toBeInTheDocument();
+      expect(screen.getByText(/ffmpeg: ativo/i)).toBeInTheDocument();
+      expect(screen.getByText(/deno: ativo/i)).toBeInTheDocument();
+    });
 
     const search = screen.getByRole("searchbox", { name: /buscar site, domínio ou formato/i });
     await user.type(search, "twitch");

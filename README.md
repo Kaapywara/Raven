@@ -2,7 +2,7 @@
 
 Aplicativo desktop local, leve, seguro e sem anúncios para baixar e converter mídias autorizadas.
 
-- **Versão atual:** `1.1.0`
+- **Versão atual:** `1.2.0`
 - **Stack:** Tauri 2 + Rust (`raven-core`) + React + TypeScript + Vite + SQLite + `yt-dlp` + `FFmpeg`/`FFprobe`
 - **Identidade visual:** Estética monocromática inspirada em nanquim e papel envelhecido, com **Line Boil global em 10 FPS** (aplicado aos contornos, painéis, abas, botões, divisórias e ilustrações — mantendo todos os textos nítidos), mascote expressivo com abertura animada e suporte completo a temas claro/escuro e `prefers-reduced-motion`.
 
@@ -12,17 +12,20 @@ Aplicativo desktop local, leve, seguro e sem anúncios para baixar e converter m
 
 Baixe o instalador ou executável diretamente na página de **[Releases](https://github.com/Kaapywara/Raven/releases)**:
 
-- **`Raven_1.1.0_x64-setup.exe`** — Instalador oficial do Windows (NSIS, cria atalho no Menu Iniciar e Área de Trabalho e garante WebView2 Runtime)
-- **`Raven_1.1.0_x64_en-US.msi`** — Instalador MSI alternativo
-- **`Raven-v1.1.0-windows-x64-portable.exe`** — Executável nativo sem instalador *(requer WebView2 Runtime já instalado no Windows e grava histórico/configurações em `%LOCALAPPDATA%\Raven`)*
+- **`Raven_1.2.0_x64-setup.exe`** — Instalador oficial do Windows (NSIS, cria atalho no Menu Iniciar e Área de Trabalho e garante WebView2 Runtime)
+- **`Raven_1.2.0_x64_en-US.msi`** — Instalador MSI alternativo
+- **`Raven-v1.2.0-windows-x64-portable.exe`** — Executável nativo sem instalador *(requer WebView2 Runtime já instalado no Windows e grava histórico/configurações em `%LOCALAPPDATA%\Raven`)*
 - **`SHA256SUMS.txt`** — Checksums SHA-256 oficiais para verificação de integridade (`Get-FileHash`)
 
-### Motores de mídia recomendados (Windows)
-Para baixar de plataformas (+1.000 sites via `yt-dlp`) e converter formatos com `FFmpeg`, instale os motores oficiais pelo `winget`:
+### Motores de mídia (1 clique dentro do Raven ou via `winget`)
+A partir da **v1.2.0**, você **não precisa abrir o PowerShell**: ao abrir o Raven num Windows limpo, clique em **Instalar motores faltantes** (na tela inicial, na aba **Sites e formatos** ou em **Configurações → Motores locais**) para baixar e validar com **SHA-256** os motores oficiais (`yt-dlp`, `FFmpeg`/`FFprobe` e `Deno` para YouTube) direto para `%LOCALAPPDATA%\Raven\binaries`.
+
+Se preferir instalar pelo `winget`:
 
 ```powershell
 winget install yt-dlp.yt-dlp
 winget install Gyan.FFmpeg
+winget install DenoLand.Deno
 # Opcional — fallback para galerias/pins públicos (Pinterest, Instagram, X):
 winget install mikf.gallery-dl
 ```

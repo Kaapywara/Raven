@@ -5,6 +5,8 @@ import type { EngineStatus } from "../types/raven";
 interface SupportedSitesPanelProps {
   strings: AppStrings;
   engines: EngineStatus | null;
+  installingEngines: boolean;
+  onInstallMissingEngines: () => void;
   onOpenSettings: () => void;
 }
 
@@ -29,11 +31,18 @@ const DIRECT_EXTENSIONS = [
 export function SupportedSitesPanel({
   strings,
   engines,
+  installingEngines,
+  onInstallMissingEngines,
   onOpenSettings,
 }: SupportedSitesPanelProps) {
   const [query, setQuery] = useState("");
   const normalized = query.trim().toLowerCase();
   const copy = strings.supported;
+  const hasMissingCore =
+    !engines?.ytDlp.available ||
+    !engines?.ffmpeg.available ||
+    !engines?.ffprobe.available ||
+    !engines?.deno.available;
 
   const filteredPrimary = useMemo(() => {
     if (!normalized) return copy.primarySites;
@@ -86,9 +95,25 @@ export function SupportedSitesPanel({
             </h2>
             <p className="supported-subtitle">{copy.subtitle}</p>
           </div>
-          <button type="button" className="btn btn-subtle" onClick={onOpenSettings}>
-            <span className="btn-label">{copy.openSettings}</span>
-          </button>
+          <div className="preview-actions">
+            {hasMissingCore && (
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={onInstallMissingEngines}
+                disabled={installingEngines}
+              >
+                <span className="btn-label">
+                  {installingEngines
+                    ? strings.settings.installingEngines
+                    : strings.settings.installMissing}
+                </span>
+              </button>
+            )}
+            <button type="button" className="btn btn-subtle" onClick={onOpenSettings}>
+              <span className="btn-label">{copy.openSettings}</span>
+            </button>
+          </div>
         </div>
 
         <div className="supported-divider" aria-hidden="true" />
@@ -123,6 +148,9 @@ export function SupportedSitesPanel({
           </span>
           <span className={`badge meta-mono ${engines?.ffprobe.available ? "badge-solid" : ""}`}>
             FFprobe: {engines?.ffprobe.available ? copy.engineReady : copy.engineMissing}
+          </span>
+          <span className={`badge meta-mono ${engines?.deno.available ? "badge-solid" : ""}`}>
+            Deno: {engines?.deno.available ? copy.engineReady : copy.engineMissing}
           </span>
           <span className={`badge meta-mono ${engines?.galleryDl.available ? "badge-solid" : ""}`}>
             gallery-dl: {engines?.galleryDl.available ? copy.engineReady : copy.engineOptional}

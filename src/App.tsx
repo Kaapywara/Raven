@@ -30,7 +30,9 @@ import {
   getDefaultDownloadDir,
   getHistoryEnabled,
   getPolicyStatus,
+  installMissingEngines,
   isContentBlockedError,
+  isTauriRuntime,
   listQueue,
   pickDestinationFolder,
   removeQueueJob,
@@ -39,9 +41,11 @@ import {
   searchHistory,
   setConcurrency as setBackendConcurrency,
   setHistoryEnabled as setBackendHistoryEnabled,
+  subscribeEngineInstallProgress,
   subscribeQueueUpdates,
 } from "./services/ravenBridge";
 import type {
+  EngineInstallProgress,
   EngineStatus,
   ExportFormat,
   HistoryRecord,
@@ -161,6 +165,12 @@ export function App() {
   const [policyStatus, setPolicyStatus] = useState<PolicyStatus | null>(null);
   const [engines, setEngines] = useState<EngineStatus | null>(null);
   const [engineState, setEngineState] = useState<EngineCheckState>("checking");
+  const [installingEngines, setInstallingEngines] = useState(false);
+  const [engineInstallProgress, setEngineInstallProgress] = useState<EngineInstallProgress | null>(
+    null
+  );
+  const [engineInstallNotice, setEngineInstallNotice] = useState<string | null>(null);
+  const [setupBannerDismissed, setSetupBannerDismissed] = useState(false);
 
   const [enqueuing, setEnqueuing] = useState(false);
   const [queueJobs, setQueueJobs] = useState<QueueJobSnapshot[]>([]);
@@ -272,6 +282,7 @@ export function App() {
     refreshHistory();
 
     let unlisten: (() => void) | null = null;
+    let unlistenEngine: (() => void) | null = null;
     let celebrateTimer: number | null = null;
     subscribeQueueUpdates((snap) => {
       setQueueJobs((prev) => {
@@ -288,8 +299,15 @@ export function App() {
       unlisten = fn;
     });
 
+    subscribeEngineInstallProgress((ev) => {
+      setEngineInstallProgress(ev);
+    }).then((fn) => {
+      unlistenEngine = fn;
+    });
+
     return () => {
       unlisten?.();
+      unlistenEngine?.();
       if (celebrateTimer !== null) window.clearTimeout(celebrateTimer);
     };
   }, [refreshEngines, refreshHistory]);
@@ -480,6 +498,36 @@ export function App() {
     }
   };
 
+  const handleInstallMissingEngines = async () => {
+    setInstallingEngines(true);
+    setEngineInstallNotice(null);
+    setEngineInstallProgress({
+      engine: "engines",
+      stage: "resolving",
+      percent: null,
+      message: strings.settings.installingEngines,
+    });
+    try {
+      const summary = await installMissingEngines();
+      await refreshEngines();
+      if (summary.errors.length > 0) {
+        setEngineInstallNotice(summary.errors.join(" · "));
+      } else {
+        setEngineInstallNotice(strings.settings.setupBannerDone);
+      }
+    } catch (err) {
+      setEngineInstallNotice(err instanceof Error ? err.message : String(err));
+    } finally {
+      setInstallingEngines(false);
+    }
+  };
+
+  const showCoreEngineSetupBanner =
+    isTauriRuntime() &&
+    engineState === "ready" &&
+    !setupBannerDismissed &&
+    (!engines?.ytDlp.available || !engines?.ffmpeg.available || !engines?.ffprobe.available);
+
   const hasActiveDownloads = queueJobs.some(
     (j) => j.state === "downloading" || j.state === "converting" || j.state === "queued"
   );
@@ -562,6 +610,8 @@ export function App() {
             <SupportedSitesPanel
               strings={strings}
               engines={engines}
+              installingEngines={installingEngines}
+              onInstallMissingEngines={handleInstallMissingEngines}
               onOpenSettings={() => setSettingsOpen(true)}
             />
           </div>
@@ -572,6 +622,63 @@ export function App() {
             aria-labelledby="tab-download"
             style={{ display: "flex", flexDirection: "column", gap: 16 }}
           >
+            {(showCoreEngineSetupBanner || installingEngines || engineInstallNotice) && (
+              <section className="ink-card" role="status" aria-live="polite">
+                <div className="supported-header">
+                  <div>
+                    <h2 className="supported-section-title">
+                      {strings.settings.setupBannerTitle}
+                    </h2>
+                    <p className="supported-section-desc">
+                      {engineInstallNotice ?? strings.settings.setupBannerBody}
+                    </p>
+                  </div>
+                  <div className="preview-actions">
+                    {showCoreEngineSetupBanner && (
+                      <button
+                        type="button"
+                        className="btn btn-primary"
+                        onClick={handleInstallMissingEngines}
+                        disabled={installingEngines}
+                      >
+                        <span className="btn-label">
+                          {installingEngines
+                            ? strings.settings.installingEngines
+                            : strings.settings.installMissing}
+                        </span>
+                      </button>
+                    )}
+                    {!installingEngines && (
+                      <button
+                        type="button"
+                        className="btn btn-subtle"
+                        onClick={() => {
+                          setSetupBannerDismissed(true);
+                          setEngineInstallNotice(null);
+                        }}
+                      >
+                        <span className="btn-label">{strings.settings.setupDismiss}</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
+                {installingEngines && engineInstallProgress && (
+                  <div style={{ marginTop: 12, display: "flex", flexDirection: "column", gap: 6 }}>
+                    <span className="field-hint meta-mono">{engineInstallProgress.message}</span>
+                    <div className="progress-track">
+                      <div
+                        className={`progress-fill ${engineInstallProgress.percent === null ? "progress-fill-indeterminate" : ""}`}
+                        style={
+                          engineInstallProgress.percent !== null
+                            ? { width: `${Math.min(100, Math.max(0, engineInstallProgress.percent))}%` }
+                            : undefined
+                        }
+                      />
+                    </div>
+                  </div>
+                )}
+              </section>
+            )}
             <UrlBar
           strings={strings}
           url={url}
@@ -745,6 +852,8 @@ export function App() {
         strings={strings}
         engines={engines}
         engineState={engineState}
+        installingEngines={installingEngines}
+        onInstallMissingEngines={handleInstallMissingEngines}
         onOpenSettings={() => setSettingsOpen(true)}
       />
 
@@ -772,6 +881,9 @@ export function App() {
         policyStatus={policyStatus}
         engines={engines}
         engineState={engineState}
+        installingEngines={installingEngines}
+        engineInstallProgress={engineInstallProgress}
+        onInstallMissingEngines={handleInstallMissingEngines}
         onRecheckEngines={refreshEngines}
       />
     </div>

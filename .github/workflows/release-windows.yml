@@ -174,10 +174,12 @@ jobs:
             "Get-FileHash .\Raven_${ver}_x64-setup.exe -Algorithm SHA256",
             '```',
             "",
-            "### Motores de mídia recomendados (opcional para plataformas e conversão)",
+            '### Motores de mídia (yt-dlp, FFmpeg e Deno)',
+            'Ao abrir o Raven, clique em **Instalar motores faltantes** (com verificação SHA-256 automática, sem abrir terminal) — ou instale via `winget`:',
             '```powershell',
             "winget install yt-dlp.yt-dlp",
             "winget install Gyan.FFmpeg",
+            "winget install DenoLand.Deno",
             '```'
           )
 
