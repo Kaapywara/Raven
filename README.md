@@ -10,11 +10,12 @@ Aplicativo desktop local, leve, seguro e sem anúncios para baixar e converter m
 
 ## Download (Windows 10/11 x64)
 
-Baixe o instalador ou executável portátil diretamente na aba **[Releases](../../releases)**:
+Baixe o instalador ou executável diretamente na página de **[Releases](https://github.com/Kaapywara/Raven/releases)**:
 
-- **`Raven_<versao>_x64-setup.exe`** — Instalador oficial do Windows (NSIS, cria atalho no Menu Iniciar e Área de Trabalho)
-- **`Raven-<versao>-windows-x64-portable.exe`** — Executável nativo portátil (sem precisar instalar)
-- **`SHA256SUMS.txt`** — Checksums SHA-256 oficiais para verificação de integridade
+- **`Raven_1.1.0_x64-setup.exe`** — Instalador oficial do Windows (NSIS, cria atalho no Menu Iniciar e Área de Trabalho e garante WebView2 Runtime)
+- **`Raven_1.1.0_x64_en-US.msi`** — Instalador MSI alternativo
+- **`Raven-v1.1.0-windows-x64-portable.exe`** — Executável nativo sem instalador *(requer WebView2 Runtime já instalado no Windows e grava histórico/configurações em `%LOCALAPPDATA%\Raven`)*
+- **`SHA256SUMS.txt`** — Checksums SHA-256 oficiais para verificação de integridade (`Get-FileHash`)
 
 ### Motores de mídia recomendados (Windows)
 Para baixar de plataformas (+1.000 sites via `yt-dlp`) e converter formatos com `FFmpeg`, instale os motores oficiais pelo `winget`:

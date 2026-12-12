@@ -12,6 +12,7 @@ src-tauri/gen/
 *.exe
 *.msi
 SHA256SUMS.txt
+release-notes.md
 release-assets/
 
 # OS / Editor
@@ -19,5 +20,6 @@ release-assets/
 Thumbs.db
 *.log
 *.part
+.npm-lock.sha256
 .env
 .env.*

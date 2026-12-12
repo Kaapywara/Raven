@@ -16,30 +16,68 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Verify tag matches package and Cargo versions
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $ver = $env:GITHUB_REF_NAME.TrimStart("v")
+          $pkgVer = (Get-Content "package.json" -Raw | ConvertFrom-Json).version
+          $tauriVer = (Get-Content "src-tauri/tauri.conf.json" -Raw | ConvertFrom-Json).version
+          $cargoVer = ([regex]::Match((Get-Content "src-tauri/Cargo.toml" -Raw), '(?m)^version\s*=\s*"([^"]+)"')).Groups[1].Value
+          $coreVer = ([regex]::Match((Get-Content "src-tauri/crates/raven-core/Cargo.toml" -Raw), '(?m)^version\s*=\s*"([^"]+)"')).Groups[1].Value
+
+          foreach ($pair in @(
+            @("package.json", $pkgVer),
+            @("src-tauri/tauri.conf.json", $tauriVer),
+            @("src-tauri/Cargo.toml", $cargoVer),
+            @("src-tauri/crates/raven-core/Cargo.toml", $coreVer)
+          )) {
+            if ($pair[1] -ne $ver) {
+              throw "Version mismatch: tag=$ver vs $($pair[0])=$($pair[1])"
+            }
+          }
+          Write-Host "All manifests match tag v$ver"
+
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
 
-      - name: Setup Rust stable
+      - name: Setup Rust stable (with rustfmt and clippy)
         uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Cache Cargo workspace
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: "src-tauri -> target"
 
       - name: Install frontend dependencies
         run: npm ci
 
-      - name: Verify frontend (typecheck, lint, tests)
-        run: |
-          npm run typecheck
-          npm run lint
-          npm test
+      - name: Frontend typecheck
+        run: npm run typecheck
 
-      - name: Verify Rust core (fmt, clippy, tests)
+      - name: Frontend lint
+        run: npm run lint
+
+      - name: Frontend unit tests
+        run: npm test
+
+      - name: Rust formatting check
         working-directory: src-tauri
-        run: |
-          cargo fmt --all -- --check
-          cargo clippy -p raven-core --all-targets -- -D warnings
-          cargo test -p raven-core
+        run: cargo fmt --all -- --check
+
+      - name: Rust clippy check
+        working-directory: src-tauri
+        run: cargo clippy -p raven-core --all-targets --locked -- -D warnings
+
+      - name: Rust core tests
+        working-directory: src-tauri
+        run: cargo test -p raven-core --locked
 
       - name: Build Tauri Windows x64 binaries (portable .exe, NSIS, MSI)
         run: npm run tauri build
@@ -50,17 +88,30 @@ jobs:
           $ErrorActionPreference = "Stop"
           $tag = if ($env:GITHUB_REF_TYPE -eq "tag") { $env:GITHUB_REF_NAME } else { "dev" }
           $assetsDir = "release-assets"
+          if (Test-Path $assetsDir) { Remove-Item $assetsDir -Recurse -Force }
           New-Item -ItemType Directory -Force -Path $assetsDir | Out-Null
 
           $portable = "src-tauri\target\release\raven.exe"
-          if (Test-Path $portable) {
-            Copy-Item $portable (Join-Path $assetsDir "Raven-$tag-windows-x64-portable.exe") -Force
+          if (-not (Test-Path $portable)) {
+            throw "Expected portable executable not found: $portable"
+          }
+          Copy-Item $portable (Join-Path $assetsDir "Raven-$tag-windows-x64-portable.exe") -Force
+
+          $nsisFiles = @(Get-ChildItem -Path "src-tauri\target\release\bundle\nsis" -Filter "*.exe" -ErrorAction SilentlyContinue)
+          if ($nsisFiles.Count -eq 0) {
+            throw "Expected NSIS installer (*.exe) not found in src-tauri\target\release\bundle\nsis"
+          }
+          foreach ($f in $nsisFiles) {
+            Copy-Item $f.FullName (Join-Path $assetsDir $f.Name) -Force
           }
 
-          Get-ChildItem -Path "src-tauri\target\release\bundle" -Recurse -Include *.exe,*.msi |
-            ForEach-Object {
-              Copy-Item $_.FullName (Join-Path $assetsDir $_.Name) -Force
-            }
+          $msiFiles = @(Get-ChildItem -Path "src-tauri\target\release\bundle\msi" -Filter "*.msi" -ErrorAction SilentlyContinue)
+          if ($msiFiles.Count -eq 0) {
+            throw "Expected MSI installer (*.msi) not found in src-tauri\target\release\bundle\msi"
+          }
+          foreach ($f in $msiFiles) {
+            Copy-Item $f.FullName (Join-Path $assetsDir $f.Name) -Force
+          }
 
           $sumsPath = Join-Path $assetsDir "SHA256SUMS.txt"
           Get-ChildItem -Path $assetsDir -File |
@@ -69,7 +120,7 @@ jobs:
             ForEach-Object {
               $h = (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower()
               "$h  $($_.Name)"
-            } | Out-File -Encoding utf8 $sumsPath
+            } | Out-File -Encoding utf8NoBOM $sumsPath
 
           Get-ChildItem $assetsDir
           Get-Content $sumsPath
@@ -84,6 +135,7 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v')
         shell: pwsh
         run: |
+          $ErrorActionPreference = "Stop"
           $tag = $env:GITHUB_REF_NAME
           $ver = $tag.TrimStart("v")
           $lines = Get-Content "CHANGELOG.md"
@@ -101,10 +153,35 @@ jobs:
               $out.Add($line)
             }
           }
-          if ($out.Count -eq 0) {
-            $out.Add("Release $tag do Raven para Windows x64 (instalador NSIS, MSI, executável portátil e SHA256SUMS.txt).")
+          $body = ($out -join "`n").Trim()
+          if ([string]::IsNullOrWhiteSpace($body)) {
+            throw "CHANGELOG.md does not contain a non-empty section for version $ver"
           }
-          $out | Out-File -Encoding utf8 "release-notes.md"
+
+          $guideLines = @(
+            $body,
+            "",
+            "---",
+            "",
+            "### Arquivos desta release (Windows 10/11 x64)",
+            "- ``Raven_${ver}_x64-setup.exe`` — Instalador recomendado (NSIS, cria atalhos e verifica WebView2).",
+            "- ``Raven_${ver}_x64_en-US.msi`` — Instalador MSI alternativo para Windows.",
+            "- ``Raven-${tag}-windows-x64-portable.exe`` — Executável sem instalador (requer WebView2 Runtime; salva dados em ``%LOCALAPPDATA%\Raven``).",
+            "- ``SHA256SUMS.txt`` — Hashes SHA-256 oficiais.",
+            "",
+            "### Verificação de integridade (PowerShell)",
+            '```powershell',
+            "Get-FileHash .\Raven_${ver}_x64-setup.exe -Algorithm SHA256",
+            '```',
+            "",
+            "### Motores de mídia recomendados (opcional para plataformas e conversão)",
+            '```powershell',
+            "winget install yt-dlp.yt-dlp",
+            "winget install Gyan.FFmpeg",
+            '```'
+          )
+
+          ($guideLines -join "`n") | Out-File -Encoding utf8NoBOM "release-notes.md"
 
       - name: Create or update GitHub Release with .exe installers and checksums
         if: startsWith(github.ref, 'refs/tags/v')
@@ -123,7 +200,10 @@ jobs:
 
           if ($releaseExists) {
             gh release upload $tag @files --clobber
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            gh release edit $tag --notes-file "release-notes.md"
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           } else {
-            gh release create $tag @files --title "Raven $tag" --notes-file "release-notes.md"
+            gh release create $tag @files --verify-tag --title "Raven $tag" --notes-file "release-notes.md"
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
